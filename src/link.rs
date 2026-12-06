@@ -13,14 +13,12 @@
 //! compiled-in engine's session, and everything downstream of the URI is
 //! shared.
 
-use std::io;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
     Terminal,
-    backend::CrosstermBackend,
     layout::{Alignment, Constraint, Flex, Layout},
     style::{Color, Style},
     text::{Line, Span},
@@ -32,6 +30,7 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt};
 use tokio::process::Command;
 
 use crate::config::Config;
+use crate::wide_glyph_backend::AppBackend;
 
 /// The compiled-in engine's provisioning session and poll vocabulary. Both
 /// sessions expose the same `poll`/`cancel` shape, so `show_qr_and_wait`
@@ -226,7 +225,7 @@ async fn start_link_session(config: &Config) -> Result<(String, LinkSession)> {
 /// engine ([`start_link_session`]), display a QR code in the TUI, and wait
 /// for completion or cancellation.
 pub async fn run_linking_flow(
-    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
+    terminal: &mut Terminal<AppBackend>,
     config: &Config,
 ) -> Result<LinkResult> {
     // Show initial status
@@ -299,7 +298,7 @@ fn render_qr_lines(qr: &qrcode::QrCode) -> Vec<Line<'static>> {
 /// complete (link success) or for the user to press Esc/Ctrl+C to cancel.
 /// Backend-agnostic: everything engine-specific happens inside the session.
 async fn show_qr_and_wait(
-    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
+    terminal: &mut Terminal<AppBackend>,
     qr_lines: &[Line<'static>],
     session: &mut ActiveLinkSession,
 ) -> Result<LinkResult> {
